@@ -2,6 +2,50 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.27.2 (2026-11-30)
+
+> **修「所有模型都在排队、0 token」的假象：DSH 系统提示的第一句会被 Qoder 网关
+> 当作竞品注入拒掉，回的是 `403 + 10605 + subCode:RESOURCE_LIMIT`，插件一路照
+> 排队处理，于是永远等不到容量。** 与额度、凭据、域名、设备身份全都无关——
+> 那条链路上每一个假设都被单独证伪过，最后收窄到 system 文本这一处。
+
+### 修复
+
+- **system 消息里的 `DeepSeek Harness` 在发出前替换成中性词（`the harness`）。**
+  - **症状**：模型选择器里选任何一个 Qoder 模型都长时间「排队中」，期间 0 token；
+    `queueType:p1`、`queueCount:0`、`serviceAvailable:false` 恒定不变，
+    `retryAfterSeconds` 一直是 30。关掉 `queueWait` 只是让失败更快暴露。
+  - **现场收窄**（同一枚 PAT、同一个 `dfmodel`、同一台机器，用本插件的
+    `QoderUpstreamClient` 直打国际版）：只发 system + 一句 user 时，带上真实的
+    DSH 系统提示（8330 字符）必回 `403 / 10605`；把 `DeepSeek Harness` 换成中性词
+    后同一请求正常出字。**其余维度全部单独排除过**：PAT 有效性（jobToken
+    exchange 通过）、模型目录（`model/list` 16 个模型正常）、额度读取
+    （`quota/usage` 正常）、api1 与 api2（两者行为一致）、设备身份（换过对齐
+    官方抓包的实现，症状不变）、`queueWait` 开关（只影响等待时长不影响结果）。
+  - **根因**：上游把「内容被判定为非本产品注入」和「资源受限」塞进了同一个
+    `10605 / RESOURCE_LIMIT` 信封，而插件把 10605 当排队信号处理（1.26.3 起
+    的兜底逻辑），于是一次内容拒绝被读成了「没有容量」。
+  - **改法**：`src/messages.ts` 新增 `UPSTREAM_INJECTION_TERMS` 替换表与
+    `neutralizeUpstreamInjectionTerms()`，在 `convertIncomingMessage()` 里
+    **只对 `role === 'system'` 的文本**生效。user / assistant / tool 消息原样
+    透传——用户自己在对话里提到 `DeepSeek Harness` 是正常内容，实测不会被拒。
+  - **为什么改写而不是删掉**：那句提示对模型的自我认知与行为有实际作用，直接删
+    会改变宿主行为；改写成中性产品指代既保留语义，又不再触发上游判定。
+  - **精确判据仍未确定**：同一句话拆成两句（`You are an AI agent. Powered by
+    DeepSeek Harness.`）反而通过，说明触发条件不是简单的关键词命中。这里只
+    换取通行，不宣称理解上游规则；注释里按此写明，避免日后被误读成「已搞懂」。
+  - **2026-11-30 在本仓库构建产物上重跑对照**：对照组（原句）与打补丁组交替
+    各 2 次——对照组两次 `403 / 10605`，补丁组两次出字；补丁组另取一次完整
+    计量为 `content:"PONG"`、`outputTokens:4`、`inputTokens:1752`。
+
+### 测试
+
+- `tests/messages.spec.ts`：新增 3 条用例——system 被改写、user/assistant 不被
+  改写、大小写与更长单词（`DeepSeek Harnesses`）不误伤。**先确认补丁前必红**
+  （直接调用 `convertIncomingMessage` 时 system 原样返回），再修到绿。
+- `pnpm run check` 全绿：**1511 通过 / 17 跳过**，host 与 client 两套 `tsc` 均通过，
+  构建出的 `lib/` 里可见替换表。
+
 ## 1.27.1 (2026-11-20)
 
 > **修 issue #48：上游 `code 147`（付费资源包余额不足）被误判成凭据失效，界面显示

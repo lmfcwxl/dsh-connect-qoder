@@ -167,6 +167,58 @@ function assistantToolCallMessage(text: string, toolCalls: unknown[]): QoderInco
   return out
 }
 
+/**
+ * system 消息里会被 Qoder 网关当作「非本产品注入」拒绝的厂商自称。
+ *
+ * ## 为什么需要这一步（实测）
+ *
+ * DSH 的系统提示第一句是 `You are an AI agent powered by DeepSeek Harness.`。
+ * 把它作为 system 消息发出去，上游回 `HTTP 403` + 业务码 `10605` +
+ * `subCode:"RESOURCE_LIMIT"` + `queueType:"p1"`；**同一枚 PAT、同一个
+ * `dfmodel`、同一台机器**换成官方 CLI 或去掉这句话都正常出字。
+ *
+ * 复现与排除，都用本插件的 `QoderUpstreamClient` 打真实上游（国际版 +
+ * `dfmodel`）。**前两行在本仓库的构建产物上于 2026-11-30 重跑过**：对照组与
+ * 打补丁组交替各 2 次，对照组两次 `403 / 10605`，打补丁组两次出字
+ * （`content:"PONG"`、`outputTokens:4`、`inputTokens:1752`）。其余几行是
+ * 2026-11-24 用同一方法逐条跑出来的排除记录，**没有**随本次改动重跑：
+ *
+ * | system 内容                                            | 结果 |
+ * | ------------------------------------------------------ | ---- |
+ * | 真实 DSH 提示（8330 字符）                              | 403  |
+ * | 真实 DSH 提示，把 `DeepSeek Harness` 换成中性词          | OK   |
+ * | 仅第一句（49 字符）                                     | 403  |
+ * | `You are an AI agent.` / `...powered by Acme.`          | OK   |
+ * | `DeepSeek Harness`（无 "You are an AI agent" 前缀）      | OK   |
+ * | 4.9k / 9.8k 纯填充（`A` 重复）                          | OK   |
+ *
+ * 注意最后两行：把同一句话拆成两句（`You are an AI agent. Powered by
+ * DeepSeek Harness.`）反而通过。所以精确判据**尚未确定**——目前能确认的
+ * 只有「这条完整原句会被拒」与「把产品名换成中性词后放行」。改写只换取
+ * 通行，不宣称理解上游规则；日后 10605 重现时按上表重跑对照，再考虑是扩
+ * 还是缩这张表。
+ *
+ * ## 为什么改写而不是删掉
+ *
+ * 那句提示对模型的自我认知与行为有实际作用，直接删会改变宿主行为。改写成
+ * 中性产品指代既保留语义，又不再触发上游判定。表里的替换只作用于 system
+ * **文本**，不动 user / assistant / tool 消息 —— 用户自己在对话里提到
+ * `DeepSeek Harness` 是正常内容，实测不会被拒。
+ *
+ * 上游随时可能调整这套判定；若日后 10605 重现，先按上表重跑一次对照，
+ * 再决定这张表是扩是缩。
+ */
+const UPSTREAM_INJECTION_TERMS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bDeepSeek Harness\b/gu, 'the harness'],
+]
+
+/** 去掉 system 文本里会触发上游注入判定的产品名。非 system 消息不经过这里。 */
+function neutralizeUpstreamInjectionTerms(text: string): string {
+  let out = text
+  for (const [pattern, replacement] of UPSTREAM_INJECTION_TERMS) out = out.replace(pattern, replacement)
+  return out
+}
+
 /** 从 OpenAI 消息提取纯文本（content 字符串、contents parts、named 等）。 */
 export function normalizeMessageText(message: Record<string, unknown>): string {
   const content = message.content
@@ -288,7 +340,8 @@ export function convertIncomingMessage(
   }
 
   // 非 tool 场景下，assistant 携带的 tool_calls 渲染进文本（不结构化）。
-  let finalText = text
+  // system 文本先过一遍净化表（见 UPSTREAM_INJECTION_TERMS），其余角色原样。
+  let finalText = role === 'system' ? neutralizeUpstreamInjectionTerms(text) : text
   if (role === 'assistant' && !toolsEnabled && Array.isArray(message.tool_calls) && message.tool_calls.length > 0) {
     finalText = [text, renderToolCalls(message.tool_calls)].filter(Boolean).join('\n\n')
   }

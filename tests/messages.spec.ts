@@ -73,6 +73,29 @@ describe('parseToolCallsText', () => {
   })
 })
 
+describe('system text neutralization', () => {
+  const DSH_OPENER = 'You are an AI agent powered by DeepSeek Harness.'
+
+  it('rewrites the vendor name in a system message', () => {
+    const out = convertIncomingMessage({ role: 'system', content: DSH_OPENER }, false, false)
+    expect(out?.role).toBe('system')
+    expect(out?.content).not.toContain('DeepSeek Harness')
+    expect(out?.content).toBe('You are an AI agent powered by the harness.')
+  })
+
+  it('leaves user and assistant mentions alone', () => {
+    const user = convertIncomingMessage({ role: 'user', content: 'DeepSeek Harness 是什么' }, false, false)
+    const assistant = convertIncomingMessage({ role: 'assistant', content: 'DSH 即 DeepSeek Harness' }, false, false)
+    expect((user as QoderIncomingMessage).contents?.[0]?.text).toBe('DeepSeek Harness 是什么')
+    expect(assistant?.content).toBe('DSH 即 DeepSeek Harness')
+  })
+
+  it('does not touch other capitalizations or longer words', () => {
+    const out = convertIncomingMessage({ role: 'system', content: 'deepseek harness / DeepSeek Harnesses' }, false, false)
+    expect(out?.content).toBe('deepseek harness / DeepSeek Harnesses')
+  })
+})
+
 describe('buildQoderMessages', () => {
   it('rebuilds a full conversation preserving order', () => {
     const incoming = [

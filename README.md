@@ -112,7 +112,10 @@ DSH PiAiAdapter（每个 provider 一套）
 curl -L -o dsh-connect-qoder.tgz \
   https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.28.0/dmh2002-dsh-connect-qoder-1.28.0.tgz
 
-# 2. 装进 profile（Desktop 或 Web）
+# 2. 校验（可选，但国内网络强烈建议）
+sha256sum dsh-connect-qoder.tgz   # 期望 1_903_636 字节
+
+# 3. 装进 profile（Desktop 或 Web）
 dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
 ```
 
@@ -126,6 +129,24 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
   "@dmh2002/dsh-connect-qoder": "file:/absolute/path/to/dsh-connect-qoder.tgz"
 }
 ```
+
+> ⚠️ **不要直接把 Release URL 交给 `dsh plugin add`**（即 `... add https://github.com/.../xxx.tgz`）。
+> 实测国内网络下 pnpm 从 GitHub Releases 拉包只有 **6 KiB/s**，会先报
+> `ERR_PNPM_FETCH_TIMEOUT`、重试后仍可能装出一个不完整的包。**先 `curl` 下到本地再用
+> 绝对路径装**，并把上面第 2 步的字节数/sha256 对一遍。
+
+> ⚠️ **从 `link:` 切到 tarball 时先删残留软链。** 如果你之前用 `link:` 装过，
+> `node_modules/@dmh2002/dsh-connect-qoder` 会是一个指向源码目录的 **Junction**；
+> 不删它，pnpm 会试图从源码目录的 `.pnpm` 里链接依赖，报
+> `ERR_PNPM_EPERM ... symlink`。删除方式（只删链接，不动源码）：
+>
+> ```powershell
+> $p = "$env:DSH_HOME\profiles\desktop\node_modules\@dmh2002\dsh-connect-qoder"
+> $i = Get-Item $p -Force
+> if ($i.LinkType -eq 'Junction') { [System.IO.Directory]::Delete($p, $false) }
+> ```
+>
+> 也可以用 `dsh plugin remove` 让插件管理器代劳，再重新 `add` 本地 tgz。
 
 > **`dsh` 命令报 `Cannot find module .../DSH NEXT.app/...`？** 那是宿主换代留下的旧 shim：宿主 app 目录名已从 `DSH NEXT.app` 变为 `DeepSeek Harness.app`，而 `~/.local/bin/dsh` 仍指向被移除的旧路径。把 shim 改指新宿主自带的 CLI 入口即可：
 >

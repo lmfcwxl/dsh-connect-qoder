@@ -81,6 +81,12 @@ const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20_971_520,
   requestImagePixelBudget: 4_194_304,
   requestImageMaxBytes: 1_048_576,
+  // 0.3.0-rc.1 起 `ResolvedPiAiProviderProfile` 新增的**必填**字段（dsh-llm-pi-ai
+  // 的 `DEFAULT_REQUEST_IMAGE_BUDGET_COUNT`）。它把总预算按固定张数均分：
+  // 每图硬上限 = min(3 × floor(maxRequestImageBytes / (4 × count)), requestImageMaxBytes)。
+  // 取 20（宿主默认值）时 = min(786_432, 1_048_576) = 0.75 MiB/图，与文档承诺一致；
+  // 手工拼 profile 时漏掉它不会报运行时错，只会让整条 Qoder 路由没有分摊基准。
+  requestImageBudgetCount: 20,
   maxRequestImages: 50,
   imageOffloadCountQuantum: 10,
 } as const

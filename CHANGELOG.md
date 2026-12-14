@@ -2,6 +2,62 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.28.0 (2026-12-14)
+
+> **适配 DSH 0.3.0-rc.1，同时放弃 0.2.x 兼容。** 宿主 0.3.0 的客户端运行时从
+> React 18.3 换成 **React 19.3**，两边无法共用一份 `@types/react` 声明，因此
+> peer 范围从「多支 0.2.x」收成单支 `>=0.3.0-rc.1 <0.4.0-0`。逐条核对 6 个宿主
+> 发布的升级指南后，真实命中只有三处：一个必填字段、一个退役包、一处测试 import
+> ——业务逻辑（适配器、目录、账号池、签到）零改动。
+
+### 破坏性变更
+
+- **不再支持 DSH 0.2.x（含 `0.2.2-rc.5`）。**
+  - **症状**：宿主升到 `0.3.0-rc.1` 后，插件在插件页显示为不可用、配置页与模型
+    全部消失；宿主启动时只往 stderr 打一行跳过原因。
+  - **根因**：13 个 `@deepseek-ai/dsh-*` peer 的上界是 `<0.3.0-0`，把整条 0.3 线
+    挡在门外（`incompatible-version`，组合包被跳过）。
+  - **改法**：`>=0.3.0-rc.1 <0.4.0-0`。上界仍写 `-0` 形式——DSH 至今全部 tag 都是
+    预发布，写 `<0.4.0` 等于只挡 GA，反而静默放行整条 0.4.0 预发布线。
+  - 兼容性回归见 [`tests/dsh-line.spec.ts`](tests/dsh-line.spec.ts)（含「上界真的
+    咬得住」与「npm 语义 ≠ 宿主门禁语义」两组）。
+
+- **`react` / `react-dom` 提升到 `^19.3.1`，`@types/react` 到 `~19.3.3`。**
+  宿主客户端把 React 19.3 放进浏览器模块表，插件自带的 React 18 类型与它不兼容；
+  打包时 `react` / `react/jsx-runtime` / `react-dom` / `react-dom/client` 必须继续
+  留在 external（见 `tsdown.config.ts`）。实测本轮**没有**触发 `useRef` / `JSX`
+  等 React 19 类型破坏，`tsc` 零报错。
+
+### 适配
+
+- **`ResolvedPiAiProviderProfile` 新增必填 `requestImageBudgetCount`**（pi-ai
+  1.9.0 / dsh-llm-pi-ai 0.3.0）：本插件手工拼 profile，不走宿主的
+  `resolveProfile` 默认值，因此在 `REQUEST_IMAGE_BUDGETS` 里显式给 `20`
+  （等价每图 0.75 MiB，与 `dsh-llm-pi-ai` 文档承诺一致）。漏掉不抛错，只会让
+  Qoder 路由没有图片预算基准。
+- **`@deepseek-ai/dsh-client-ui-settings-plugins` 退役**（npm 上停在
+  `0.2.2-rc.5`，0.3.0 安装里没有此包，由 `dsh-client-ui-plugin-manager` /
+  `dsh-plugin-detail` 取代）：从 peer、dev、`dsh.client.inject`、tsdown externals
+  与 `src/client/index.tsx` 的类型增强里一并删除。配置入口自 1.18.0 起是
+  `settings.section`，本就不依赖它。
+- **测试：`SlotCore` 改从 `@deepseek-ai/dsh-client-ui-slots/client` 取。**
+  该包自 0.2.3-alpha.2 起是浏览器动态插件包——包根在 Node 里是空 Host 入口，
+  `/client` 是预打包 CJS，import 时立刻调 `window.__ModuleLoader__.load`。因此
+  `vitest.config.ts` 把该包 alias 到包内 `src/client/index.ts` 并 inline 转译
+  （类型仍走发布的 `.d.ts`），行为与 DSH 仓库自己的 tsconfig paths 一致。
+- 开发依赖树整体前移：`@deepseek-ai/*` 0.3.0-rc.1、cordis 4.2.0、schemastery
+  3.20.0、pi-ai 1.9.0（`pnpm-workspace.yaml` 的 overrides 同步）。
+- 逐条核对记录、命中/未命中清单与真机待办见
+  [`docs/DSH-0.3.0-RC1-FOLLOWUP.md`](docs/DSH-0.3.0-RC1-FOLLOWUP.md)。
+
+### 验证
+
+- `pnpm run typecheck`：0 报错（对着 0.3.0-rc.1 与 React 19 类型）。
+- `pnpm run test`：1508 passed / 17 skipped，0 failed。
+- `pnpm run build`：`lib/index.js`、`lib/client.js` 正常产出。
+- 宿主 `0.3.0-rc.1` 上加载成功（`include:dsh-connect-qoder` 在册），
+  `settings.section` 的 `dsh-connect-qoder` 页 `active: true`。
+
 ## 1.27.2 (2026-11-30)
 
 > **修「所有模型都在排队、0 token」的假象：DSH 系统提示的第一句会被 Qoder 网关

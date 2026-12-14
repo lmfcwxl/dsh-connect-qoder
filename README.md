@@ -15,16 +15,33 @@
   <a href="#配置">配置</a> ·
   <a href="#账号池">账号池</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/issues">问题反馈</a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/issues">问题反馈</a>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/v/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=npm&color=cb3837" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/d18m/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=downloads&color=cb3837" alt="npm downloads"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dingminhua/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dingminhua/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/dingminhua/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/releases"><img src="https://img.shields.io/github/v/release/lmfcwxl/dsh-connect-qoder?style=flat-square&label=release&color=cb3837" alt="latest release"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lmfcwxl/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/lmfcwxl/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/lmfcwxl/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
 </p>
+
+> ### 关于本仓库（fork 说明）
+>
+> 这是 [`dingminhua/dsh-connect-qoder`](https://github.com/dingminhua/dsh-connect-qoder)
+> 的 fork，由 `lmfcwxl` 继续维护，**原因是上游已停止维护**：DSH 0.3.0-rc.1 的客户端
+> 运行时切到 React 19.3 后，上游 1.27.x 的 peer 上界停在 `<0.3.0-0`，插件在 0.3 宿主
+> 上会被整包跳过（插件静默消失）。本 fork 从 1.28.0 起适配 0.3 线。
+>
+> **许可证与署名**：本项目沿用上游的 **MIT License**，版权仍归原作者
+> **LaoDing**（见 [`LICENSE`](LICENSE)），本 fork 不改变版权主体、不从本项目移除
+> 任何原始版权声明；原项目的第三方致谢见
+> [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，同样原样保留。
+> 按 MIT 条款，本 fork 亦以 MIT 分发，任何人可自由使用、修改、再分发。
+>
+> **与上游的差异**（详见 [`CHANGELOG.md`](CHANGELOG.md)）：
+> 宿主范围收成单支 `>=0.3.0-rc.1 <0.4.0-0`（放弃 0.2.x）、React 19、
+> 移除已退役的 `dsh-client-ui-settings-plugins`、补 pi-ai 1.9.0 的
+> `requestImageBudgetCount`。业务逻辑未改动。
 
 一个独立的 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) bundle 插件。它把 Qoder 账号的模型接到 DSH 的模型选择器，同时提供模型管理与只读的用量概览。**国内版与国际版是两个并行的供应商（`qoder` / `qoder-global`），可同时使用**；插件的设置页以 tab 区分两者，方便统一管理。
 
@@ -85,14 +102,30 @@ DSH PiAiAdapter（每个 provider 一套）
 
 ## 安装
 
-### 从发布包安装（推荐）
+> 本 fork **不发布到 npm**（`@dmh2002/` 作用域归原作者，且上游已停维护）。
+> 发布物以 **GitHub Release 的 tarball** 分发。
+
+### 从 Release 安装（推荐，适合多机器）
 
 ```bash
-dsh plugin --profile desktop add @dmh2002/dsh-connect-qoder   # Desktop
-dsh plugin --profile web add @dmh2002/dsh-connect-qoder       # Web
+# 1. 下载对应版本（把 1.28.0 换成你要的版本）
+curl -L -o dsh-connect-qoder.tgz \
+  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.28.0/dmh2002-dsh-connect-qoder-1.28.0.tgz
+
+# 2. 装进 profile（Desktop 或 Web）
+dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
 ```
 
-装完**重启该 profile 的 DSH 进程**（bundle 的 host 半边在启动时加载）。也可以在 DSH 的「插件市场 / Bundles」里搜 `dsh-connect-qoder` 一键安装。
+装完**重启该 profile 的 DSH 进程**（bundle 的 host 半边在启动时加载）。
+
+也可以直接写进 profile 的 `package.json`，这样 `pnpm install` 就能复现同一台机器上的版本：
+
+```jsonc
+// <DSH_HOME>/profiles/desktop/package.json
+"dependencies": {
+  "@dmh2002/dsh-connect-qoder": "file:/absolute/path/to/dsh-connect-qoder.tgz"
+}
+```
 
 > **`dsh` 命令报 `Cannot find module .../DSH NEXT.app/...`？** 那是宿主换代留下的旧 shim：宿主 app 目录名已从 `DSH NEXT.app` 变为 `DeepSeek Harness.app`，而 `~/.local/bin/dsh` 仍指向被移除的旧路径。把 shim 改指新宿主自带的 CLI 入口即可：
 >
@@ -102,22 +135,25 @@ dsh plugin --profile web add @dmh2002/dsh-connect-qoder       # Web
 >
 > 新入口内部以 `ELECTRON_RUN_AS_NODE` 运行 `app.asar` 里的 `dsh/lib/bin.js`，profile 仍由 `--profile` 决定。
 
-> npm 包名带 `@dmh2002/` 作用域。插件在 DSH 内的**配置标识不带作用域**——设置命名空间、`/plugins/dsh-connect-qoder/…` 路由与命令行程序名都仍是 `dsh-connect-qoder`，所以 0.2.0 之前装过的用户升级后配置照旧生效，不用重填 PAT。设置页的寻址也不再依赖包名：它是 `settings.section`，键是**不带作用域**的 entry id。但**浏览器 bundle 的模块 id、模型选择器标签与「设置」按钮退回插件市场时用的包名**仍按带作用域的包名建，这几处由构建期从 `package.json` 注入，改包名不会漏下它们。
+> **包名带 `@dmh2002/` 作用域**（沿用上游，保证已装用户的 `id` 与配置不断裂）。插件在 DSH 内的**配置标识不带作用域**——设置命名空间、`/plugins/dsh-connect-qoder/…` 路由与命令行程序名都仍是 `dsh-connect-qoder`，所以从上游版本升级过来配置照旧生效，不用重填 PAT。设置页的寻址也不再依赖包名：它是 `settings.section`，键是**不带作用域**的 entry id。但**浏览器 bundle 的模块 id、模型选择器标签与「设置」按钮退回插件市场时用的包名**仍按带作用域的包名建，这几处由构建期从 `package.json` 注入，改包名不会漏下它们。
 
 ### 从源码构建（开发）
 
 ```bash
-git clone https://github.com/dingminhua/dsh-connect-qoder.git
+git clone https://github.com/lmfcwxl/dsh-connect-qoder.git
 cd dsh-connect-qoder
 pnpm install
 pnpm run check        # typecheck + test + build 全绿后再安装
 ```
 
-以 `link:` 安装进当前 profile，改码后重启 DSH 即生效（不会重装依赖树）：
+以 `link:` 安装进当前 profile，改码后 `pnpm run build` + 重启 DSH 即生效（不会重装依赖树）：
 
 ```bash
 dsh plugin --profile desktop add ~/DshProject/dsh-connect-qoder
 ```
+
+> 开发需要 **Node.js ≥ 22.19**（仓库在 Node 22.20 上验证）。宿主自带的是 Node 24，
+> 但本仓库的 `pnpm run check` 用哪个 Node 都能跑。
 
 ### 验证安装
 
@@ -329,13 +365,13 @@ pnpm exec dsh-connect-qoder doctor --json        # 机器可读输出
 
 | 宿主 | peer 范围 |
 | --- | --- |
-| DSH（`@deepseek-ai/*`） | `>=0.1.7-rc.1 <0.2.0-0 \|\| >=0.2.0-rc.1 <0.3.0-0 \|\| >=0.2.1-rc.1 <0.3.0-0 \|\| >=0.2.2-rc.1 <0.3.0-0` |
+| DSH（`@deepseek-ai/*`） | `>=0.3.0-rc.1 <0.4.0-0` |
 | `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
 | Node.js | `^22.19.0 \|\| >=24.0.0` |
 
-> 范围由 `tests/dsh-line.spec.ts` 强制。DSH 至今只发预发布，而 node-semver 只有当范围里*某个*比较符与该版本的 `major.minor.patch` 元组完全一致、且自身也带预发布标签时，才会放行预发布版本。所以每开一条新线就得加一条分支：只写 `>=0.1.7-rc.1 <0.3.0-0` 会**静默排除整条 `0.2.0-rc.*`**（`0.2.0-rc.2` 曾是 `latest`），同理 `>=0.2.0-rc.1` 这一支**不含 `0.2.1-rc.1`**（桌面端 0.2.1-rc.1 已发布）。上界仍须带 `-0`（`<0.3.0` 不挡任何东西）。
+> 范围由 `tests/dsh-line.spec.ts` 强制。**1.28.0 起只支持 0.3 线**：宿主 0.3.0 的 Web/Desktop 客户端运行时换成 React 19.3，与 0.2.x 的 React 18.3 声明无法共用同一份 `@types/react`，因此不再为 0.2.x 保留分支（适配历史见 [`docs/DSH-0.3.0-RC1-FOLLOWUP.md`](docs/DSH-0.3.0-RC1-FOLLOWUP.md)）。
 >
-> **两套语义并存**（1.1.2 实测更正）：npm / pnpm 安装走 node-semver **标准**语义，新补丁号的 rc（`0.2.2-rc.1` 已于 2026-11-05 补齐分支，下一个待补的是 `0.2.3-rc.1`）**确实**仍需手工追加一条分支 —— `UNGATED_PRERELEASES` 就是这份可见的待办表。但**宿主的插件兼容门禁不是标准语义**：`dsh-app-boot` 用 `semver.satisfies(v, range, { includePrerelease: true })`，在这个语义下 `>=0.2.1-rc.1 <0.3.0-0` 一支就覆盖**整条 `0.2.x` 线**（`0.2.2-rc.1`、`0.2.9` 都放行），`0.3.0-rc.1` 仍被上界拦住。1.1.0/1.1.1 曾断言「没有任何静态范围能覆盖任意 `0.2.x` 预发布」，那句话只对 npm 成立，对宿主门禁不成立，已更正。GA 版本（如 `0.2.1`）对既有分支本来就判 true。
+> 单支 `>=0.3.0-rc.1 <0.4.0-0` 覆盖整个 `0.3.0` 元组（rc.N 与 GA）。上界必须带 `-0`：DSH 至今只发预发布，写 `<0.4.0` 等于只挡 GA，反而静默放行整条 0.4.0 预发布线。**两套语义并存**：npm / pnpm 安装走 node-semver **标准**语义，新补丁号的 rc（如将来发布 `0.3.1-rc.1`）仍需手工追加一条分支 —— `UNGATED_PRERELEASES` 就是这份可见的待办表；而**宿主的插件兼容门禁不是标准语义**：`dsh-app-boot` 用 `semver.satisfies(v, range, { includePrerelease: true })`，单支就覆盖整条 `0.3.x`。
 >
 > **pi-ai 单独列一行**是因为它换了主版本：0.2.1-rc.1 宿主把 pi-ai 从 0.85 换到 1.x，而两代的上下文契约不同（1.x 在 Models 层归一化）。声明与检测必须一致，否则就是 1.1.0 修掉的那个静默丢工具缺陷 —— 详见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md)。
 

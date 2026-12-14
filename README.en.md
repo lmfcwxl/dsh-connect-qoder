@@ -13,16 +13,36 @@
   <a href="#configuration">Configuration</a> ·
   <a href="#account-pool">Account pool</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/issues">Issues</a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/issues">Issues</a>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/v/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=npm&color=cb3837" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/%40dmh2002%2Fdsh-connect-qoder"><img src="https://img.shields.io/npm/d18m/%40dmh2002%2Fdsh-connect-qoder?style=flat-square&label=downloads&color=cb3837" alt="npm downloads"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dingminhua/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dingminhua/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/dingminhua/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/dingminhua/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/releases"><img src="https://img.shields.io/github/v/release/lmfcwxl/dsh-connect-qoder?style=flat-square&label=release&color=cb3837" alt="latest release"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lmfcwxl/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/lmfcwxl/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
+  <a href="https://github.com/lmfcwxl/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/lmfcwxl/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
 </p>
+
+> ### About this repository (fork notice)
+>
+> This is a fork of [`dingminhua/dsh-connect-qoder`](https://github.com/dingminhua/dsh-connect-qoder),
+> maintained by `lmfcwxl` because **the upstream project is no longer maintained**:
+> DSH 0.3.0-rc.1 moved the client runtime to React 19.3, while upstream 1.27.x caps its
+> peer range at `<0.3.0-0`, so the bundle is skipped entirely on a 0.3 host (the plugin
+> silently disappears). This fork adapts to the 0.3 line from 1.28.0 onward.
+>
+> **License and attribution**: this project keeps the upstream **MIT License**, and
+> copyright remains with the original author **LaoDing** (see [`LICENSE`](LICENSE)).
+> This fork does not change the copyright holder and removes no original copyright
+> notice; the upstream third-party acknowledgements in
+> [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) are preserved verbatim.
+> Under the MIT terms this fork is likewise distributed under MIT, and anyone may use,
+> modify and redistribute it.
+>
+> **Differences from upstream** (see [`CHANGELOG.md`](CHANGELOG.md)): the host range is
+> collapsed to a single `>=0.3.0-rc.1 <0.4.0-0` branch (0.2.x dropped), React 19, the
+> retired `dsh-client-ui-settings-plugins` package removed, and pi-ai 1.9.0's
+> `requestImageBudgetCount` supplied. Business logic is unchanged.
 
 A standalone [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) bundle plugin. It connects your Qoder account's models to the DSH model picker, with an account pool, daily check-in, credit readouts and model management. **The CN and international editions are two parallel providers (`qoder` / `qoder-global`) that can be used at the same time**; the plugin's settings page separates them with tabs.
 
@@ -82,14 +102,32 @@ Encoding and signing details (custom alphabet, `n/3` rearrangement, `cosy&<SECRE
 
 ## Installation
 
-### From a published package (recommended)
+> This fork is **not published to npm** (the `@dmh2002/` scope belongs to the original
+> author, and upstream is no longer maintained). Releases are distributed as the
+> **tarball attached to a GitHub Release**.
+
+### From a GitHub Release (recommended, works across machines)
 
 ```bash
-dsh plugin --profile desktop add @dmh2002/dsh-connect-qoder   # Desktop
-dsh plugin --profile web add @dmh2002/dsh-connect-qoder       # Web
+# 1. Download the version you want (replace 1.28.0)
+curl -L -o dsh-connect-qoder.tgz \
+  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.28.0/dmh2002-dsh-connect-qoder-1.28.0.tgz
+
+# 2. Install it into a profile (Desktop or Web)
+dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
 ```
 
-Then **restart that profile's DSH process** (the host half of a bundle loads at startup). You can also search for `dsh-connect-qoder` in DSH's "Plugin market / Bundles" and install it in one click.
+Then **restart that profile's DSH process** (the host half of a bundle loads at startup).
+
+You can also pin it in the profile's `package.json` so `pnpm install` reproduces the
+same build on that machine:
+
+```jsonc
+// <DSH_HOME>/profiles/desktop/package.json
+"dependencies": {
+  "@dmh2002/dsh-connect-qoder": "file:/absolute/path/to/dsh-connect-qoder.tgz"
+}
+```
 
 > **Does `dsh` fail with `Cannot find module .../DSH NEXT.app/...`?** That is a stale shim left over from the host's app rename: the app directory moved from `DSH NEXT.app` to `DeepSeek Harness.app`, and `~/.local/bin/dsh` still points at the removed path. Repoint the shim at the CLI entry the new host ships:
 >
@@ -99,22 +137,25 @@ Then **restart that profile's DSH process** (the host half of a bundle loads at 
 >
 > That entry runs `dsh/lib/bin.js` inside `app.asar` via `ELECTRON_RUN_AS_NODE`; the profile is still chosen with `--profile`.
 
-> The npm package name carries the `@dmh2002/` scope. The plugin's **configuration identity inside DSH does not** — the settings namespace, the `/plugins/dsh-connect-qoder/…` routes and the CLI program name all stay `dsh-connect-qoder`, so anyone upgrading from 0.2.0 keeps their saved configuration with no need to re-enter PATs. The settings page's addressing no longer depends on the package name either: it is a `settings.section` keyed by the **unscoped** entry id. But the **browser bundle's module id**, the model-picker label and the package name the Settings button falls back to when jumping into the plugin market are still keyed by the scoped package name; these are injected from `package.json` at build time, so a rename cannot leave them behind.
+> The package name carries the `@dmh2002/` scope (kept from upstream so existing installs' `id` and configuration stay intact). The plugin's **configuration identity inside DSH does not** — the settings namespace, the `/plugins/dsh-connect-qoder/…` routes and the CLI program name all stay `dsh-connect-qoder`, so anyone upgrading from an upstream version keeps their saved configuration with no need to re-enter PATs. The settings page's addressing no longer depends on the package name either: it is a `settings.section` keyed by the **unscoped** entry id. But the **browser bundle's module id**, the model-picker label and the package name the Settings button falls back to when jumping into the plugin market are still keyed by the scoped package name; these are injected from `package.json` at build time, so a rename cannot leave them behind.
 
 ### From source (development)
 
 ```bash
-git clone https://github.com/dingminhua/dsh-connect-qoder.git
+git clone https://github.com/lmfcwxl/dsh-connect-qoder.git
 cd dsh-connect-qoder
 pnpm install
 pnpm run check        # typecheck + test + build must all pass first
 ```
 
-Install the repository directory with `link:` so edits take effect after a DSH restart (without reinstalling the dependency tree):
+Install the repository directory with `link:` so edits take effect after `pnpm run build` and a DSH restart (without reinstalling the dependency tree):
 
 ```bash
 dsh plugin --profile desktop add ~/DshProject/dsh-connect-qoder
 ```
+
+> Development needs **Node.js ≥ 22.19** (the repo is verified on Node 22.20). The host
+> itself ships Node 24; `pnpm run check` runs on either.
 
 ### Verify the installation
 

@@ -27,9 +27,9 @@
 >
 > This is a fork of [`dingminhua/dsh-connect-qoder`](https://github.com/dingminhua/dsh-connect-qoder),
 > maintained by `lmfcwxl` because **the upstream project is no longer maintained**:
-> DSH 0.3.0-rc.1 moved the client runtime to React 19.3, while upstream 1.27.x caps its
-> peer range at `<0.3.0-0`, so the bundle is skipped entirely on a 0.3 host (the plugin
-> silently disappears). This fork adapts to the 0.3 line from 1.28.0 onward.
+> Upstream 1.27.x caps its peer range at `<0.3.0-0`, so the bundle is skipped entirely on
+> a 0.3 host (the plugin silently disappears). This fork adapts to the 0.3 line from
+> 1.28.0 onward and to the DSH 0.4 line from 1.29.0 onward.
 >
 > **License and attribution**: this project keeps the upstream **MIT License**, and
 > copyright remains with the original author **LaoDing** (see [`LICENSE`](LICENSE)).
@@ -40,9 +40,11 @@
 > modify and redistribute it.
 >
 > **Differences from upstream** (see [`CHANGELOG.md`](CHANGELOG.md)): the host range is
-> collapsed to a single `>=0.3.0-rc.1 <0.4.0-0` branch (0.2.x dropped), React 19, the
-> retired `dsh-client-ui-settings-plugins` package removed, and pi-ai 1.9.0's
-> `requestImageBudgetCount` supplied. Business logic is unchanged.
+> collapsed to a single `>=0.4.0-rc.1 <0.5.0-0` branch (0.3.x and older dropped), the
+> development tree is aligned with DSH 0.4.0-rc.1's cordis 4.3.0 / schemastery 3.21.0 /
+> pi-ai 1.11.0, React 19 is required, the retired `dsh-client-ui-settings-plugins`
+> package is removed, and pi-ai 1.9.0's `requestImageBudgetCount` is supplied. Business
+> logic is unchanged.
 
 A standalone [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) bundle plugin. It connects your Qoder account's models to the DSH model picker, with an account pool, daily check-in, credit readouts and model management. **The CN and international editions are two parallel providers (`qoder` / `qoder-global`) that can be used at the same time**; the plugin's settings page separates them with tabs.
 
@@ -109,9 +111,9 @@ Encoding and signing details (custom alphabet, `n/3` rearrangement, `cosy&<SECRE
 ### From a GitHub Release (recommended, works across machines)
 
 ```bash
-# 1. Download the version you want (replace 1.28.0)
+# 1. Download the version you want (replace 1.29.0)
 curl -L -o dsh-connect-qoder.tgz \
-  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.28.0/dmh2002-dsh-connect-qoder-1.28.0.tgz
+  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.29.0/dmh2002-dsh-connect-qoder-1.29.0.tgz
 
 # 2. Install it into a profile (Desktop or Web)
 dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
@@ -367,13 +369,13 @@ pnpm exec dsh-connect-qoder doctor --json        # machine-readable output
 
 | Host | Peer range |
 | --- | --- |
-| DSH (`@deepseek-ai/*`) | `>=0.1.7-rc.1 <0.2.0-0 \|\| >=0.2.0-rc.1 <0.3.0-0 \|\| >=0.2.1-rc.1 <0.3.0-0 \|\| >=0.2.2-rc.1 <0.3.0-0` |
+| DSH (`@deepseek-ai/*`) | `>=0.4.0-rc.1 <0.5.0-0` |
 | `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
 | Node.js | `^22.19.0 \|\| >=24.0.0` |
 
-> Enforced by `tests/dsh-line.spec.ts`. DSH only ships prereleases, and node-semver admits a prerelease **only** when some comparator in the range names that exact `major.minor.patch` tuple *and* carries a prerelease tag — so every new line needs its own branch. Writing `>=0.1.7-rc.1 <0.3.0-0` silently excludes the whole `0.2.0-rc.*` line; likewise `>=0.2.0-rc.1` does **not** cover `0.2.1-rc.1` (which Desktop 0.2.1-rc.1 ships). The upper bound must keep `-0` (`<0.3.0` blocks nothing).
+> Enforced by `tests/dsh-line.spec.ts`. **From 1.29.0 the plugin supports only the 0.4 line**: DSH 0.4 upgraded its LLM, client and pi-ai dependencies, and the development tree and shipped artifacts are compiled and verified only against 0.4.0-rc.1. Use 1.28.0 for a 0.3 host; see [`docs/DSH-0.4.0-RC1-FOLLOWUP.md`](docs/DSH-0.4.0-RC1-FOLLOWUP.md).
 >
-> **Two semver readings coexist** (corrected by measurement in 1.1.2): **npm / pnpm installation** uses node-semver's **standard** reading, so a new patch line's rc (`0.2.2-rc.1` got its branch on 2026-11-05; `0.2.3-rc.1` is next) really does still need a hand-added branch — that is what `UNGATED_PRERELEASES` tracks. But the **host's plugin-compatibility gate does not use the standard reading**: `dsh-app-boot` calls `semver.satisfies(v, range, { includePrerelease: true })`, under which `>=0.2.1-rc.1 <0.3.0-0` alone covers the **whole `0.2.x` line** (`0.2.2-rc.1`, `0.2.9` all pass) while `0.3.0-rc.1` is still blocked by the ceiling. 1.1.0/1.1.1 claimed "no static range can cover any `0.2.x` prerelease" — true for npm, false for the host gate, now corrected.
+> The single branch `>=0.4.0-rc.1 <0.5.0-0` covers the whole `0.4.0` tuple (rc.N and GA). The upper bound must keep `-0`: DSH has only shipped prereleases, so `<0.5.0` would block only GA and silently admit the entire 0.5.0 prerelease line. **Two semver readings coexist**: npm / pnpm installation uses node-semver's **standard** reading, so a future patch line's rc (`0.4.1-rc.1`) still needs its own branch — tracked by `UNGATED_PRERELEASES`. The **host's plugin-compatibility gate uses `{ includePrerelease: true }`**, under which this single branch covers the whole `0.4.x` line.
 >
 > **pi-ai gets its own row** because it changed major: Desktop 0.2.1-rc.1 moved pi-ai from 0.85 to 1.x, and the two generations consume different context shapes (1.x normalizes in its Models layer). The declaration and the runtime detection must agree — otherwise you get the silent tool-loss bug fixed in 1.1.0. See [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md).
 

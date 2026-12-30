@@ -28,9 +28,9 @@
 > ### 关于本仓库（fork 说明）
 >
 > 这是 [`dingminhua/dsh-connect-qoder`](https://github.com/dingminhua/dsh-connect-qoder)
-> 的 fork，由 `lmfcwxl` 继续维护，**原因是上游已停止维护**：DSH 0.3.0-rc.1 的客户端
-> 运行时切到 React 19.3 后，上游 1.27.x 的 peer 上界停在 `<0.3.0-0`，插件在 0.3 宿主
-> 上会被整包跳过（插件静默消失）。本 fork 从 1.28.0 起适配 0.3 线。
+> 的 fork，由 `lmfcwxl` 继续维护，**原因是上游已停止维护**：上游 1.27.x 的 peer 上界停在
+> `<0.3.0-0`，插件在 0.3 宿主上会被整包跳过（插件静默消失）。本 fork 从 1.28.0 起适配
+> 0.3 线，从 1.29.0 起适配 DSH 0.4 线。
 >
 > **许可证与署名**：本项目沿用上游的 **MIT License**，版权仍归原作者
 > **LaoDing**（见 [`LICENSE`](LICENSE)），本 fork 不改变版权主体、不从本项目移除
@@ -39,7 +39,8 @@
 > 按 MIT 条款，本 fork 亦以 MIT 分发，任何人可自由使用、修改、再分发。
 >
 > **与上游的差异**（详见 [`CHANGELOG.md`](CHANGELOG.md)）：
-> 宿主范围收成单支 `>=0.3.0-rc.1 <0.4.0-0`（放弃 0.2.x）、React 19、
+> 宿主范围收成单支 `>=0.4.0-rc.1 <0.5.0-0`（放弃 0.3.x 及更早版本）、开发依赖
+> 对齐 DSH 0.4.0-rc.1 的 cordis 4.3.0 / schemastery 3.21.0 / pi-ai 1.11.0、React 19、
 > 移除已退役的 `dsh-client-ui-settings-plugins`、补 pi-ai 1.9.0 的
 > `requestImageBudgetCount`。业务逻辑未改动。
 
@@ -108,12 +109,12 @@ DSH PiAiAdapter（每个 provider 一套）
 ### 从 Release 安装（推荐，适合多机器）
 
 ```bash
-# 1. 下载对应版本（把 1.28.0 换成你要的版本）
+# 1. 下载对应版本（把 1.29.0 换成你要的版本）
 curl -L -o dsh-connect-qoder.tgz \
-  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.28.0/dmh2002-dsh-connect-qoder-1.28.0.tgz
+  https://github.com/lmfcwxl/dsh-connect-qoder/releases/download/v1.29.0/dmh2002-dsh-connect-qoder-1.29.0.tgz
 
 # 2. 校验（可选，但国内网络强烈建议）
-sha256sum dsh-connect-qoder.tgz   # 期望 1_903_636 字节
+sha256sum dsh-connect-qoder.tgz   # 与 Release 页面公布的 SHA-256 对比
 
 # 3. 装进 profile（Desktop 或 Web）
 dsh plugin --profile desktop add /absolute/path/to/dsh-connect-qoder.tgz
@@ -386,13 +387,13 @@ pnpm exec dsh-connect-qoder doctor --json        # 机器可读输出
 
 | 宿主 | peer 范围 |
 | --- | --- |
-| DSH（`@deepseek-ai/*`） | `>=0.3.0-rc.1 <0.4.0-0` |
+| DSH（`@deepseek-ai/*`） | `>=0.4.0-rc.1 <0.5.0-0` |
 | `@earendil-works/pi-ai` | `>=0.85.0 <0.88.0 \|\| >=1.0.0 <2.0.0` |
 | Node.js | `^22.19.0 \|\| >=24.0.0` |
 
-> 范围由 `tests/dsh-line.spec.ts` 强制。**1.28.0 起只支持 0.3 线**：宿主 0.3.0 的 Web/Desktop 客户端运行时换成 React 19.3，与 0.2.x 的 React 18.3 声明无法共用同一份 `@types/react`，因此不再为 0.2.x 保留分支（适配历史见 [`docs/DSH-0.3.0-RC1-FOLLOWUP.md`](docs/DSH-0.3.0-RC1-FOLLOWUP.md)）。
->
-> 单支 `>=0.3.0-rc.1 <0.4.0-0` 覆盖整个 `0.3.0` 元组（rc.N 与 GA）。上界必须带 `-0`：DSH 至今只发预发布，写 `<0.4.0` 等于只挡 GA，反而静默放行整条 0.4.0 预发布线。**两套语义并存**：npm / pnpm 安装走 node-semver **标准**语义，新补丁号的 rc（如将来发布 `0.3.1-rc.1`）仍需手工追加一条分支 —— `UNGATED_PRERELEASES` 就是这份可见的待办表；而**宿主的插件兼容门禁不是标准语义**：`dsh-app-boot` 用 `semver.satisfies(v, range, { includePrerelease: true })`，单支就覆盖整条 `0.3.x`。
+> 范围由 `tests/dsh-line.spec.ts` 强制。**1.29.0 起只支持 0.4 线**：DSH 0.4 升级了 LLM、客户端与 pi-ai 依赖；开发树和打包产物只对着 0.4.0-rc.1 编译与验证，不再承诺 0.3.x（需要 0.3 宿主请用 1.28.0；适配记录见 [`docs/DSH-0.4.0-RC1-FOLLOWUP.md`](docs/DSH-0.4.0-RC1-FOLLOWUP.md)）。
+> 
+> 单支 `>=0.4.0-rc.1 <0.5.0-0` 覆盖整个 `0.4.0` 元组（rc.N 与 GA）。上界必须带 `-0`：DSH 至今只发预发布，写 `<0.5.0` 等于只挡 GA，反而静默放行整条 0.5.0 预发布线。**两套语义并存**：npm / pnpm 安装走 node-semver **标准**语义，新补丁号的 rc（如将来发布 `0.4.1-rc.1`）仍需手工追加一条分支 —— `UNGATED_PRERELEASES` 就是这份可见的待办表；而**宿主的插件兼容门禁不是标准语义**：`dsh-app-boot` 用 `semver.satisfies(v, range, { includePrerelease: true })`，单支就覆盖整条 `0.4.x`。
 >
 > **pi-ai 单独列一行**是因为它换了主版本：0.2.1-rc.1 宿主把 pi-ai 从 0.85 换到 1.x，而两代的上下文契约不同（1.x 在 Models 层归一化）。声明与检测必须一致，否则就是 1.1.0 修掉的那个静默丢工具缺陷 —— 详见 [`docs/DSH-0.2.1-RC1-FOLLOWUP.md`](docs/DSH-0.2.1-RC1-FOLLOWUP.md)。
 

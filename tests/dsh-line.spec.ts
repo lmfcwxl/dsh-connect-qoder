@@ -7,13 +7,12 @@ import { describe, expect, it } from 'vitest'
  * Guard the declared DSH host line: the lower bound, the upper bound, and —
  * the part that actually matters — the fact that the upper bound BITES.
  *
- * 1.28.0 起本插件**只支持 0.3.x**（见 docs/DSH-0.3.0-RC1-FOLLOWUP.md）：宿主
- * 0.3.0 的 Web/Desktop 客户端运行时切到 **React 19.3**，与 0.2.x 的 React 18.3
- * 声明无法共用同一份类型；两边都支持的清单会同时骗过两边。于是下限直接抬到
- * 已发布的 `0.3.0-rc.1`，上限前移到 `<0.4.0-0`。
+ * 1.29.0 起本插件**只支持 0.4.x**：宿主 0.3 与 0.4 的客户端、LLM 与 pi-ai
+ * 依赖线不同，开发树与打包产物只对着正在运行的 0.4.0-rc.1 编译和验证。
+ * 下限直接抬到 `0.4.0-rc.1`，上限前移到 `<0.5.0-0`；0.3 的适配历史留在 1.28.0。
  *
- * 上界必须写成 `<0.4.0-0`（「0.4.0 线一个都不放」），写 `<0.4.0` 等于不挡任何
- * 东西：它只挡 GA，而 DSH 至今全部 tag 都是预发布，反而静默放行整条 0.4.0 预发布线。
+ * 上界必须写成 `<0.5.0-0`（「0.5.0 线一个都不放」），写 `<0.5.0` 等于不挡任何
+ * 东西：它只挡 GA，而 DSH 至今全部 tag 都是预发布，反而静默放行整条 0.5.0 预发布线。
  * 上界写错不会让任何构建或测试失败——用户侧表现为插件静默消失
  * （组合包被 `loadProfileDirectory` 跳过，只打到 stderr）。
  *
@@ -34,24 +33,24 @@ function manifest(): {
 /**
  * The declared range, in its **single-branch** form.
  *
- * 单支就够：0.3 线只有 `0.3.0` 一个补丁号发布过，`>=0.3.0-rc.1` 自带预发布比较符，
- * 于是整个 `0.3.0` 元组（rc.N、GA）都开闸。将来宿主发 `0.3.1-rc.1` 时，标准
- * 语义会把整个 `0.3.1` 元组挡在门外，那时才需要追加 `|| >=0.3.1-rc.1 <0.4.0-0`
+ * 单支就够：`>=0.4.0-rc.1` 自带预发布比较符，于是整个 `0.4.0` 元组（rc.N、GA）
+ * 都开闸。将来宿主发 `0.4.1-rc.1` 时，标准
+ * 语义会把整个 `0.4.1` 元组挡在门外，那时才需要追加 `|| >=0.4.1-rc.1 <0.5.0-0`
  * 这一支——`UNGATED_PRERELEASES` 就是那张待办表。
  */
-const LOWER_BOUND = '>=0.3.0-rc.1'
-const UPPER_BOUND = '<0.4.0-0'
+const LOWER_BOUND = '>=0.4.0-rc.1'
+const UPPER_BOUND = '<0.5.0-0'
 const DECLARED_RANGE = `${LOWER_BOUND} ${UPPER_BOUND}`
 
 /**
- * Pre-releases that have actually been published for the 0.3 line, measured
+ * Pre-releases that have actually been published for the 0.4 line, measured
  * with node-semver, not with intuition.
  */
 const ADMITTED_PRERELEASES = [
-  // 当前桌面宿主（2026-12-14 自动更新到这一版）。
-  '0.3.0-rc.1',
+  // 当前桌面宿主（2026-12-28 确认为这一版）。
+  '0.4.0-rc.1',
   // 同元组的 GA 同样放行——rc 阶段不必为 rc 扭曲声明。
-  '0.3.0',
+  '0.4.0',
 ]
 
 /** Published, but deliberately outside the declared range. */
@@ -65,17 +64,21 @@ const EXCLUDED_PRERELEASES = [
   '0.2.9-rc.1',
   // 0.3.0 元组内的 alpha 早于下界 rc.1。
   '0.3.0-alpha.1',
-  '0.4.0-rc.1', // 上界之外
+  '0.3.0-rc.1',
+  '0.3.0',
+  '0.3.9',
+  '0.4.0-rc.0',
+  '0.5.0-rc.1', // 上界之外
 ]
 
 /**
  * 已发布与否都不影响这里：它记录的是**已知局限**。
  *
- * `0.3.1-rc.1` 这类「新补丁号 + 预发布」在 node-semver 标准语义下没有分支覆盖
+ * `0.4.1-rc.1` 这类「新补丁号 + 预发布」在 node-semver 标准语义下没有分支覆盖
  * （宿主门禁因 `includePrerelease: true` 会放行）。这里用两条反向断言把它钉住：
  * 谁放宽了范围、或宿主改了语义，都会红。
  */
-const UNGATED_PRERELEASES = ['0.3.1-rc.1']
+const UNGATED_PRERELEASES = ['0.4.1-rc.1']
 
 /** pi-ai is a peer for the SAME reason but a DIFFERENT version line. */
 const PI_AI = '@earendil-works/pi-ai'
@@ -156,8 +159,8 @@ describe('declared DSH host line', () => {
     expect([...devRanges]).toEqual([DECLARED_RANGE])
   })
 
-  it('admits the 0.3.0 line', () => {
-    for (const version of [...ADMITTED_PRERELEASES, '0.3.0-rc.2', '0.3.9']) {
+  it('admits the 0.4.0 line', () => {
+    for (const version of [...ADMITTED_PRERELEASES, '0.4.0-rc.2', '0.4.9']) {
       expect(
         satisfiesRange(version, declaredRange()),
         `${version} must be admitted by ${declaredRange()}`,
@@ -165,8 +168,8 @@ describe('declared DSH host line', () => {
     }
   })
 
-  it('blocks the retired 0.2.x line', () => {
-    for (const version of ['0.2.2-rc.5', '0.2.3-alpha.4', '0.2.9-rc.1', '0.2.9']) {
+  it('blocks the retired 0.2.x and 0.3.x lines', () => {
+    for (const version of ['0.2.2-rc.5', '0.2.3-alpha.4', '0.2.9-rc.1', '0.2.9', '0.3.0-rc.1', '0.3.0', '0.3.9']) {
       expect(satisfiesRange(version, declaredRange()), version).toBe(false)
     }
   })
@@ -181,22 +184,23 @@ describe('declared DSH host line', () => {
   })
 
   it('does not silently admit the line above the declared ceiling', () => {
-    expect(satisfiesRange('0.4.0-0', declaredRange())).toBe(false)
-    expect(satisfiesRange('0.4.0-rc.1', declaredRange())).toBe(false)
+    expect(satisfiesRange('0.5.0-0', declaredRange())).toBe(false)
+    expect(satisfiesRange('0.5.0-rc.1', declaredRange())).toBe(false)
     expect(satisfiesRange('1.0.0-rc.1', declaredRange())).toBe(false)
   })
 
-  it('host gate: admits every 0.3.x pre-release within the ceiling', () => {
+  it('host gate: admits every 0.4.x pre-release within the ceiling', () => {
     // 宿主门禁（`dsh-app-boot` 的 `unmetRequirements`）带 `{ includePrerelease: true }`，
     // 所以新补丁号的 rc 也能加载——这一点必须与 npm 语义分开钉住。
     const hostAdmits = (v: string): boolean =>
       semver.satisfies(v, declaredRange(), { includePrerelease: true })
 
-    for (const version of ['0.3.0-rc.1', '0.3.0', '0.3.1-rc.1', '0.3.9-rc.99']) {
+    for (const version of ['0.4.0-rc.1', '0.4.0', '0.4.1-rc.1', '0.4.9-rc.99']) {
       expect(hostAdmits(version), `host gate must admit ${version}`).toBe(true)
     }
     // includePrerelease 放宽的是「预发布标签」，不是「主次版本」。
-    expect(hostAdmits('0.4.0-rc.1')).toBe(false)
+    expect(hostAdmits('0.3.0-rc.1')).toBe(false)
+    expect(hostAdmits('0.5.0-rc.1')).toBe(false)
     expect(hostAdmits('1.0.0-rc.1')).toBe(false)
   })
 
@@ -218,7 +222,7 @@ describe('declared DSH host line', () => {
     for (const version of UNGATED_PRERELEASES) {
       expect(
         satisfiesRange(version, declaredRange()),
-        `${version} 目前没有分支覆盖（预期如此）；若要开闸请在 package.json 追加 || >=0.3.N-rc.1 <0.4.0-0 并更新 UNGATED_PRERELEASES`,
+        `${version} 目前没有分支覆盖（预期如此）；若要开闸请在 package.json 追加 || >=0.4.N-rc.1 <0.5.0-0 并更新 UNGATED_PRERELEASES`,
       ).toBe(false)
     }
   })
@@ -251,9 +255,9 @@ describe('declared pi-ai line', () => {
     }
   })
 
-  it('admits the 1.x major the 0.3 host ships (1.9.0)', () => {
+  it('admits the 1.x major the 0.3 and 0.4 hosts ship', () => {
     // 回归：旧范围 `<0.88.0` 把整条 1.x 判 false。
-    for (const version of ['1.0.0', '1.0.2', '1.1.0', '1.3.0', '1.9.0', '1.99.0']) {
+    for (const version of ['1.0.0', '1.0.2', '1.1.0', '1.3.0', '1.9.0', '1.11.0', '1.99.0']) {
       expect(satisfiesRange(version, piAiRange('peerDependencies')), version).toBe(true)
     }
   })

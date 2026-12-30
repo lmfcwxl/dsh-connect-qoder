@@ -2,6 +2,47 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.29.0 (2026-12-30)
+
+> **适配 DSH 0.4.0-rc.1。** 宿主门禁在加载任何插件代码之前就返回了
+> `incompatible-version`，Qoder 的模型、设置页与心跳一起消失；不是 PAT 或上游故障。
+
+### 修复
+
+- **DSH 0.4.0-rc.1 上 Qoder 整包不加载。**
+  - **直接证据**：`plugin_manager` 列出 `@dmh2002/dsh-connect-qoder@1.28.0` 时返回
+    `error.code: "incompatible-version"`、`runtimeVersion: "0.4.0-rc.1"`、`rows: []`；
+    12 个 `@deepseek-ai/dsh-*` peer 要求的都是 `>=0.3.0-rc.1 <0.4.0-0`，且清单没有
+    单独的 `engines.dsh`，所以宿主按这些 peer 判定不兼容，代码完全没有机会运行。
+  - **改法**：12 个宿主 peer 与 `devDependencies` 统一前移到
+    `>=0.4.0-rc.1 <0.5.0-0`，版本升至 **1.29.0**。开发依赖树对齐实际 DSH 0.4.0-rc.1：
+    `@deepseek-ai/*` 0.4.0-rc.1、cordis 4.3.0、schemastery 3.21.0、pi-ai 1.11.0，
+    `pnpm-workspace.yaml` 的 overrides 同步锁定。上界保留 `-0` 形式：预发布线不能用
+    `<0.5.0` 去挡，否则只挡 GA、反而放行整条 0.5.0-rc。
+  - **不再声明 0.3.x**：开发树只对着 0.4.0-rc.1 的类型与运行时验证；需要旧宿主时继续用
+    1.28.0。0.4 升级说明中与本插件相关且实际检查的表面是 `std:timer`、Cordis 监听器
+    参数、LLM 类型映射、pi-ai 1.11 目录及客户端/LLM 扩展接口。源码没有命中前三条
+    明确破坏点，完整类型检查与全量测试在 0.4 依赖下通过，因此本轮没有改运行时代码。
+  - **回归**：`tests/dsh-line.spec.ts` 先改成要求 0.4 线，在旧清单上确认 6 条失败，
+    再更新清单至 17/17 通过；覆盖 0.4.0 元组放行、0.3.x 与 0.5.x 被拒、以及 npm
+    标准语义与宿主 `includePrerelease` 门禁的差异。
+  - 核对记录与安装验收见 [`docs/DSH-0.4.0-RC1-FOLLOWUP.md`](docs/DSH-0.4.0-RC1-FOLLOWUP.md)。
+
+### 验证
+
+- `pnpm run check`：宿主与客户端 typecheck 均 0 报错；66 个测试文件通过、2 个跳过，
+  1508 passed / 17 skipped；两个构建目标均成功。
+- **真机加载**：`plugin_manager.install_bundle` 将 profile 的
+  `@dmh2002/dsh-connect-qoder` 从 1.28.0 更新到 1.29.0（`application: applied`）。
+  重新读取 `list_bundles` 显示 `enabled: true`、`installed: true`、有 Qoder row 且
+  `error` 已消失；`list_plugins` 显示 `include:dsh-connect-qoder` 的
+  `fiberPhase: active`。运行配置状态为 `schema`，客户端 `settings.section` 中
+  `dsh-connect-qoder-client` 的 `active: true`，宿主心跳报告
+  `pluginVersion: 1.29.0` 且进程存活。安装后的前端/宿主构建文件与工作区产物哈希一致。
+- 未发起真实对话或签到；此轮只验证加载、配置和客户端注册恢复，不把未实测的对话
+  或此前独立的令牌续期缺陷记为本轮已修复。公开 npm 的 `latest` 当时仍是 1.27.1，
+  且其声明不支持 0.4；本版从本地源码构建安装，没有修改用户的 PAT、账号选择或插件配置。
+
 ## 1.28.0 (2026-12-14)
 
 > **适配 DSH 0.3.0-rc.1，同时放弃 0.2.x 兼容。** 宿主 0.3.0 的客户端运行时从

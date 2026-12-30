@@ -1,18 +1,13 @@
 packages:
   - '.'
 
-# 与桌面端捆绑内核同一条依赖线：0.3.0-rc.1（2026-12-14 起）。锁死版本避免 24h
+# 与桌面端捆绑内核同一条依赖线：0.4.0-rc.1（2026-12-28 起）。锁死版本避免 24h
 # 供应龄策略干扰（--frozen-lockfile 兜底）。
 #
-# 为什么只跟 0.3 线：1.28.0 起放弃 0.2.x 兼容（宿主 0.3.0 客户端已切 React 19，
-# 两边 React 类型无法共用一份声明），peer 与开发树统一钉 0.3.0-rc.1。
-# 0.2.x 的适配历史留在 docs/DSH-0.2.2-RC*-FOLLOWUP.md，仅供追溯。
-#
-# 0.3.0-rc.1 与 0.2.2-rc.5 的关键差异（见 docs/DSH-0.3.0-RC1-FOLLOWUP.md）：
-# client 运行时 React 18.3 → 19.3、cordis 4.1.0 → 4.2.0、schemastery 3.19.0 →
-# 3.20.0、pi-ai 1.3.0 → 1.9.0；`@deepseek-ai/dsh-client-ui-settings-plugins`
-# 整包退役（0.3.0 起由 `dsh-client-ui-plugin-manager` / `dsh-plugin-detail` 取代），
-# 本插件对该包的 `inject` 与类型增强已一并移除。
+# 为什么只跟 0.4 线：1.29.0 起放弃 0.3.x 兼容，peer 与开发树统一钉 0.4.0-rc.1。
+# 开发依赖必须与运行宿主一致，类型检查才能发现真实的 API 破坏；0.3 的依赖线与
+# 适配记录由 1.28.0 保留。0.4 宿主的关键依赖是 cordis 4.3.0、schemastery 3.21.0、
+# pi-ai 1.11.0。
 minimumReleaseAge: 0
 
 allowBuilds:
@@ -20,37 +15,37 @@ allowBuilds:
   protobufjs: false
 
 overrides:
-  '@deepseek-ai/cordis': 4.2.0
-  '@deepseek-ai/dsh-atomic-write': 0.3.0-rc.1
-  '@deepseek-ai/dsh-attachment': 0.3.0-rc.1
-  '@deepseek-ai/dsh-client-locale': 0.3.0-rc.1
-  '@deepseek-ai/dsh-client-ui-primitives': 0.3.0-rc.1
-  '@deepseek-ai/dsh-client-ui-renderer': 0.3.0-rc.1
-  '@deepseek-ai/dsh-client-ui-settings': 0.3.0-rc.1
-  '@deepseek-ai/dsh-client-ui-slots': 0.3.0-rc.1
-  '@deepseek-ai/dsh-home-paths': 0.3.0-rc.1
-  '@deepseek-ai/dsh-host-webserver': 0.3.0-rc.1
-  '@deepseek-ai/dsh-llm': 0.3.0-rc.1
-  '@deepseek-ai/dsh-llm-pi-ai': 0.3.0-rc.1
-  '@deepseek-ai/dsh-settings': 0.3.0-rc.1
-  '@deepseek-ai/schemastery': 3.20.0
-  '@earendil-works/pi-ai': 1.9.0
+  '@deepseek-ai/cordis': 4.3.0
+  '@deepseek-ai/dsh-atomic-write': 0.4.0-rc.1
+  '@deepseek-ai/dsh-attachment': 0.4.0-rc.1
+  '@deepseek-ai/dsh-client-locale': 0.4.0-rc.1
+  '@deepseek-ai/dsh-client-ui-primitives': 0.4.0-rc.1
+  '@deepseek-ai/dsh-client-ui-renderer': 0.4.0-rc.1
+  '@deepseek-ai/dsh-client-ui-settings': 0.4.0-rc.1
+  '@deepseek-ai/dsh-client-ui-slots': 0.4.0-rc.1
+  '@deepseek-ai/dsh-home-paths': 0.4.0-rc.1
+  '@deepseek-ai/dsh-host-webserver': 0.4.0-rc.1
+  '@deepseek-ai/dsh-llm': 0.4.0-rc.1
+  '@deepseek-ai/dsh-llm-pi-ai': 0.4.0-rc.1
+  '@deepseek-ai/dsh-settings': 0.4.0-rc.1
+  '@deepseek-ai/schemastery': 3.21.0
+  '@earendil-works/pi-ai': 1.11.0
   # Transitive peers of the 0.2.2 line (published on the next tag).
   # `dsh-invariants` 不再需要：它在 0.2.0-rc.2 之后停版，0.2.2 线没有包再引用它。
-  '@deepseek-ai/dsh-brand': 0.3.0-rc.1
-  '@deepseek-ai/dsh-timeout': 0.3.0-rc.1
-  '@deepseek-ai/dsh-fs': 0.3.0-rc.1
-  '@deepseek-ai/dsh-sandbox': 0.3.0-rc.1
-  '@deepseek-ai/dsh-scope': 0.3.0-rc.1
-  '@deepseek-ai/dsh-session': 0.3.0-rc.1
-  '@deepseek-ai/dsh-util-values': 0.3.0-rc.1
-  '@deepseek-ai/dsh-util-crypto': 0.3.0-rc.1
-  '@deepseek-ai/dsh-typert-protocol': 0.3.0-rc.1
-  '@deepseek-ai/dsh-credentials': 0.3.0-rc.1
-  '@deepseek-ai/dsh-authorization': 0.3.0-rc.1
-  '@deepseek-ai/dsh-launch-environment': 0.3.0-rc.1
+  '@deepseek-ai/dsh-brand': 0.4.0-rc.1
+  '@deepseek-ai/dsh-timeout': 0.4.0-rc.1
+  '@deepseek-ai/dsh-fs': 0.4.0-rc.1
+  '@deepseek-ai/dsh-sandbox': 0.4.0-rc.1
+  '@deepseek-ai/dsh-scope': 0.4.0-rc.1
+  '@deepseek-ai/dsh-session': 0.4.0-rc.1
+  '@deepseek-ai/dsh-util-values': 0.4.0-rc.1
+  '@deepseek-ai/dsh-util-crypto': 0.4.0-rc.1
+  '@deepseek-ai/dsh-typert-protocol': 0.4.0-rc.1
+  '@deepseek-ai/dsh-credentials': 0.4.0-rc.1
+  '@deepseek-ai/dsh-authorization': 0.4.0-rc.1
+  '@deepseek-ai/dsh-launch-environment': 0.4.0-rc.1
   # 0.2.2-rc.2 起 `HarnessError` 从 `dsh-llm` 搬进这个包：`dsh-llm` 与
   # `dsh-attachment` 都以**精确版本**声明它为 peer。钉住同一个值，免得将来
   # 某个包说 `^0.2.2` 时被解析成另一个副本 —— 那样 `instanceof HarnessError`
   # 会在两个类之间失效，而失败分类正是靠它。
-  '@deepseek-ai/dsh-error': 0.3.0-rc.1
+  '@deepseek-ai/dsh-error': 0.4.0-rc.1
